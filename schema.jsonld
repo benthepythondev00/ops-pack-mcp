@@ -1,0 +1,31 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Ops Pack MCP Server",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Cross-platform (Node.js 18+)",
+      "softwareVersion": "1.0.0",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-24",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://github.com/benthepythondev00/ops-pack-mcp",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "ops-pack-mcp",
+      "codeRepository": "https://github.com/benthepythondev00/ops-pack-mcp",
+      "programmingLanguage": "JavaScript",
+      "runtimePlatform": "Node.js 18+",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-24",
+      "license": "https://opensource.org/licenses/MIT"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ops-pack-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:benthepythondev00/ops-pack-mcp"
+      ]
+    }
+  }
+}

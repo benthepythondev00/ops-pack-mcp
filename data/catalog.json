@@ -1,0 +1,320 @@
+{
+  "updated": "2026-12-24",
+  "license": "MIT",
+  "templates_repo": "https://github.com/benthepythondev00/ops-pack-n8n-make-templates",
+  "mcp_repo": "https://github.com/benthepythondev00/ops-pack-mcp",
+  "packs": [
+    {
+      "rank": 1,
+      "slug": "best-sec-form-d-outbound-deal-flow-spreadsheet-template",
+      "name": "SEC Form D Outbound Deal-Flow Kit",
+      "category": "finance",
+      "price_usd": 149,
+      "gumroad_code": "nzumh",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/nzumh",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-sec-form-d-outbound-deal-flow-spreadsheet-template/",
+      "starter_workflow": "sec-form-d-deal-flow",
+      "summary": "Track SEC EDGAR Form D private-placement filings, filter by raise size, flag first-time vs amendment filings, and route qualified companies to outbound sheets.",
+      "keywords": [
+        "sec",
+        "form d",
+        "edgar",
+        "funding",
+        "deal flow",
+        "venture",
+        "outbound",
+        "private placement"
+      ]
+    },
+    {
+      "rank": 2,
+      "slug": "construction-takeoff-bid-tracking",
+      "name": "Construction Takeoff & Bid Tracking Ops Pack",
+      "category": "construction",
+      "price_usd": 139,
+      "gumroad_code": "noheb",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/noheb",
+      "guide_url": "https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/",
+      "starter_workflow": "construction-bid-tracking",
+      "summary": "3-node n8n workflow, 550-row sample CSV, Notion blueprint, and ROI calculator for subcontractor bid revision diffs and CSI division cost-variance alerts.",
+      "keywords": [
+        "construction",
+        "takeoff",
+        "bid",
+        "csi",
+        "estimator",
+        "subcontractor",
+        "variance",
+        "gc"
+      ]
+    },
+    {
+      "rank": 3,
+      "slug": "b2b-data-ops-enrichment",
+      "name": "B2B Data Ops & Enrichment Automation Pack",
+      "category": "b2b",
+      "price_usd": 129,
+      "gumroad_code": "rdpjif",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/rdpjif",
+      "guide_url": "https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/",
+      "starter_workflow": "b2b-data-ops-enrichment",
+      "summary": "4-node n8n workflow, 1,000-row sample CSV, Notion blueprint, and ROI calculator for domain normalization, duplicate account merging, and enrichment waterfall routing.",
+      "keywords": [
+        "b2b",
+        "enrichment",
+        "revops",
+        "crm",
+        "dedupe",
+        "domain",
+        "waterfall",
+        "data ops"
+      ]
+    },
+    {
+      "rank": 4,
+      "slug": "yahoo-finance-ops-pack",
+      "name": "Yahoo Finance Ops Pack",
+      "category": "finance",
+      "price_usd": 129,
+      "gumroad_code": "fdgec",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/fdgec",
+      "guide_url": "https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/",
+      "starter_workflow": "yahoo-finance-ops",
+      "summary": "3-node n8n daily sync JSON, 800-row 5-column sample CSV, Notion blueprint, ROI calculator, and playbook for ticker metric diffs, stale-feed detection, and large-move alerts.",
+      "keywords": [
+        "yahoo finance",
+        "stocks",
+        "tickers",
+        "market data",
+        "equities",
+        "drawdown",
+        "finance"
+      ]
+    },
+    {
+      "rank": 5,
+      "slug": "best-competitor-price-stock-out-map-api-ops-n8n-workflow-template",
+      "name": "Competitor Price, Stock-Out & MAP & API Ops Pack",
+      "category": "ecommerce",
+      "price_usd": 119,
+      "gumroad_code": "yxynnh",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/yxynnh",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/",
+      "starter_workflow": "competitor-price-map",
+      "summary": "Offline 3-node n8n MAP violation and stock-out detector, 600-row sample CSV, Notion blueprint, and ROI calculator for ecommerce pricing teams.",
+      "keywords": [
+        "competitor price",
+        "map violation",
+        "stockout",
+        "ecommerce",
+        "sku",
+        "pricing",
+        "retail"
+      ]
+    },
+    {
+      "rank": 6,
+      "slug": "best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template",
+      "name": "EU & UK Public Procurement Tender Alerts Ops Pack",
+      "category": "procurement",
+      "price_usd": 119,
+      "gumroad_code": "uxzeiu",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/uxzeiu",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "Offline 3-node n8n tender alert workflow, 600-row synthetic CSV, and 100,000 value threshold routing for EU TED and UK Find a Tender opportunities.",
+      "keywords": [
+        "procurement",
+        "tender",
+        "eu",
+        "uk",
+        "rfp",
+        "public sector",
+        "government"
+      ]
+    },
+    {
+      "rank": 7,
+      "slug": "best-eu-us-district-rental-yield-ops-n8n-workflow-template",
+      "name": "EU & US District Rental Yield Ops Pack",
+      "category": "real-estate",
+      "price_usd": 119,
+      "gumroad_code": "qhehni",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/qhehni",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-eu-us-district-rental-yield-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "3-node n8n workflow, 600-row synthetic CSV, Notion blueprint, and ROI calculator for tracking district-level gross rental yields across EU and US markets.",
+      "keywords": [
+        "rental yield",
+        "real estate",
+        "district",
+        "property",
+        "eu",
+        "us",
+        "cap rate"
+      ]
+    },
+    {
+      "rank": 8,
+      "slug": "best-listingrail-b2b2b-ops-n8n-workflow-template",
+      "name": "Listingrail B2B2B Ops Pack",
+      "category": "real-estate",
+      "price_usd": 119,
+      "gumroad_code": "pkgnox",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/pkgnox",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-listingrail-b2b2b-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "3-node n8n workflow, 600-row sample CSV, Notion blueprint, and ROI calculator for multi-tenant B2B2B property listing feed monitoring.",
+      "keywords": [
+        "listingrail",
+        "b2b2b",
+        "real estate",
+        "property feed",
+        "listings",
+        "proptech"
+      ]
+    },
+    {
+      "rank": 9,
+      "slug": "best-saas-churn-renewal-ops-n8n-workflow-template",
+      "name": "SaaS Churn & Renewal Ops Pack",
+      "category": "saas",
+      "price_usd": 119,
+      "gumroad_code": "pclgsc",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/pclgsc",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "Renewal risk triage workflow, sample cohort CSV, and customer-success playbook for flagging silent accounts before renewal windows close.",
+      "keywords": [
+        "saas",
+        "churn",
+        "renewal",
+        "customer success",
+        "retention",
+        "arr",
+        "nrr"
+      ]
+    },
+    {
+      "rank": 10,
+      "slug": "best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat",
+      "name": "SaaS Seat Utilization & Renewal Risk Ops Pack",
+      "category": "saas",
+      "price_usd": 119,
+      "gumroad_code": "xuvrkj",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/xuvrkj",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/",
+      "starter_workflow": null,
+      "summary": "Seat-utilization anomaly detector and renewal-risk ops bundle for B2B SaaS account managers tracking under-adopted enterprise licenses.",
+      "keywords": [
+        "saas",
+        "seat utilization",
+        "license",
+        "renewal risk",
+        "adoption",
+        "expansion"
+      ]
+    },
+    {
+      "rank": 11,
+      "slug": "best-us-municipal-building-permit-ops-n8n-workflow-template",
+      "name": "US Municipal Building Permit Ops Pack",
+      "category": "permits",
+      "price_usd": 119,
+      "gumroad_code": "ylhotf",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/ylhotf",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-us-municipal-building-permit-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "Offline 3-node n8n permit diff workflow, 600-row sample CSV, and Notion blueprint for tracking municipal building permit issuances and valuation changes.",
+      "keywords": [
+        "building permit",
+        "municipal",
+        "construction leads",
+        "contractors",
+        "permits",
+        "us"
+      ]
+    },
+    {
+      "rank": 12,
+      "slug": "best-us-municipal-building-permits-pseo-directory-ops-pack",
+      "name": "US Municipal Building Permits & pSEO Directory Ops Pack",
+      "category": "permits",
+      "price_usd": 119,
+      "gumroad_code": "gqese",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/gqese",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-us-municipal-building-permits-pseo-directory-ops-pack/",
+      "starter_workflow": null,
+      "summary": "3-node offline n8n permit diff workflow and 600-row synthetic CSV structured for municipal permit directories and local contractor lead pipelines.",
+      "keywords": [
+        "building permits",
+        "pseo",
+        "directory",
+        "municipal",
+        "local seo",
+        "permits"
+      ]
+    },
+    {
+      "rank": 13,
+      "slug": "us-municipal-building-permit-enriched-ops-pack",
+      "name": "US Municipal Building Permit & Enriched Ops Pack",
+      "category": "permits",
+      "price_usd": 119,
+      "gumroad_code": "otfdxn",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/otfdxn",
+      "guide_url": "https://benthepythondev00.github.io/packs/us-municipal-building-permit-enriched-ops-pack/",
+      "starter_workflow": null,
+      "summary": "3-node n8n workflow, 600-row sample CSV, Notion blueprint, and ROI calculator combining municipal permit diffs with contractor enrichment fields.",
+      "keywords": [
+        "building permit",
+        "enriched",
+        "contractor",
+        "permits",
+        "outbound",
+        "municipal"
+      ]
+    },
+    {
+      "rank": 14,
+      "slug": "best-arbeitsagentur-jobs-ops-n8n-workflow-template",
+      "name": "Arbeitsagentur Jobs Ops Pack",
+      "category": "jobs",
+      "price_usd": 99,
+      "gumroad_code": "zepsx",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/zepsx",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-arbeitsagentur-jobs-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "German job-market monitoring workflow built around Arbeitsagentur postings with onlyChanges deduplication and recruiter alert routing.",
+      "keywords": [
+        "arbeitsagentur",
+        "jobs",
+        "germany",
+        "recruiting",
+        "dach",
+        "hiring"
+      ]
+    },
+    {
+      "rank": 15,
+      "slug": "best-b2b-decision-maker-icp-scoring-ops-n8n-workflow-template",
+      "name": "B2B Decision-Maker ICP Scoring Ops Pack",
+      "category": "b2b",
+      "price_usd": 99,
+      "gumroad_code": "czgmx",
+      "gumroad_url": "https://benthepythondev.gumroad.com/l/czgmx",
+      "guide_url": "https://benthepythondev00.github.io/packs/best-b2b-decision-maker-icp-scoring-ops-n8n-workflow-template/",
+      "starter_workflow": null,
+      "summary": "Deterministic ICP scoring workflow and ops bundle for ranking B2B decision-makers by seniority, headcount fit, and tech-stack signals.",
+      "keywords": [
+        "icp",
+        "scoring",
+        "b2b",
+        "decision maker",
+        "lead scoring",
+        "sales ops",
+        "outbound"
+      ]
+    }
+  ]
+}

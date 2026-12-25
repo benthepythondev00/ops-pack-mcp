@@ -1,0 +1,14 @@
+# Ops Pack MCP Server
+> Zero-dependency MIT Node.js 18+ MCP stdio server for browsing 15 high-AOV Ops Packs, exporting n8n/Make starter templates, and running offline snapshot audits.
+
+## Links
+- [GitHub Repository](https://github.com/benthepythondev00/ops-pack-mcp)
+- [n8n & Make.com Starter Templates](https://github.com/benthepythondev00/ops-pack-n8n-make-templates)
+- [All Ops Pack Buyer Guides](https://benthepythondev00.github.io/packs/)
+
+## Tools
+- `list_ops_packs`: Browse and filter the Top 15 production Ops Packs ($99-$149 one-time) by category, max price, or keyword. Returns buyer guides and direct Gumroad checkout links.
+- `get_ops_pack`: Return full metadata, buyer guide URL, Gumroad checkout link, and free MIT n8n/Make starter template links for one Ops Pack by slug or Gumroad code.
+- `recommend_ops_pack`: Match a plain-English operations workflow problem to the highest-fit Ops Pack(s) and free MIT starter workflows.
+- `audit_csv_snapshot`: Run deterministic local ops triage on JSON rows (or built-in sample rows when omitted) across all 10 Top high-AOV Ops Pack engines.
+- `get_workflow_template`: Return a ready-to-import MIT n8n workflow JSON or Make.com scenario blueprint JSON for any of the Top 10 starter ops pipelines.

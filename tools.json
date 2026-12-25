@@ -1,0 +1,186 @@
+{
+  "name": "ops-pack-mcp",
+  "version": "1.1.0",
+  "tools": [
+    {
+      "name": "list_ops_packs",
+      "title": "List High-AOV Ops Packs",
+      "description": "Browse and filter the Top 15 production Ops Packs ($99-$149 one-time) by category, max price, or keyword. Returns buyer guides and direct Gumroad checkout links.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "finance",
+              "construction",
+              "b2b",
+              "ecommerce",
+              "procurement",
+              "real-estate",
+              "saas",
+              "permits",
+              "jobs"
+            ],
+            "description": "Filter by operations category."
+          },
+          "max_price_usd": {
+            "type": "number",
+            "description": "Maximum one-time price in USD."
+          },
+          "query": {
+            "type": "string",
+            "description": "Case-insensitive keyword filter."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_ops_pack",
+      "title": "Get Ops Pack Details",
+      "description": "Return full metadata, buyer guide URL, Gumroad checkout link, and free MIT n8n/Make starter template links for one Ops Pack by slug or Gumroad code.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "identifier"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Pack slug or Gumroad product code (for example 'nzumh' or 'yahoo-finance-ops-pack')."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "recommend_ops_pack",
+      "title": "Recommend Ops Pack by Use Case",
+      "description": "Match a plain-English operations workflow problem to the highest-fit Ops Pack(s) and free MIT starter workflows.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "use_case"
+        ],
+        "properties": {
+          "use_case": {
+            "type": "string",
+            "description": "Plain-English description of the ops workflow or alert pipeline you need."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 3
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "audit_csv_snapshot",
+      "title": "Run Offline Ops Snapshot Audit",
+      "description": "Run deterministic local ops triage on JSON rows (or built-in sample rows when omitted) across all 10 Top high-AOV Ops Pack engines.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "engine"
+        ],
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "sec_form_d",
+              "construction_bid",
+              "b2b_enrichment",
+              "yahoo_finance",
+              "price_map",
+              "eu_uk_procurement",
+              "district_rental_yield",
+              "listingrail_b2b2b",
+              "saas_churn_renewal",
+              "saas_seat_utilization"
+            ],
+            "description": "Deterministic audit engine to run."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Optional array of row objects. Omit to run against built-in sample rows."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_workflow_template",
+      "title": "Get Importable n8n or Make.com Template",
+      "description": "Return a ready-to-import MIT n8n workflow JSON or Make.com scenario blueprint JSON for any of the Top 10 starter ops pipelines.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workflow_id"
+        ],
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "enum": [
+              "sec-form-d-deal-flow",
+              "construction-bid-tracking",
+              "b2b-data-ops-enrichment",
+              "yahoo-finance-ops",
+              "competitor-price-map",
+              "eu-uk-procurement-tenders",
+              "eu-us-district-rental-yield",
+              "listingrail-b2b2b-feed-monitor",
+              "saas-churn-renewal-ops",
+              "saas-seat-utilization-risk"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "n8n",
+              "make"
+            ],
+            "default": "n8n"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

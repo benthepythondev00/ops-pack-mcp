@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "ops-pack-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:benthepythondev00/ops-pack-mcp"
+      ]
+    }
+  }
+}

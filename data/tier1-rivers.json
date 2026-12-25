@@ -1,0 +1,302 @@
+{
+  "updated": "2026-12-24",
+  "audit_source": {
+    "gsc_property": "sc-domain:listingrail.com",
+    "gsc_window": "2026-11-26..2026-12-23",
+    "gsc_total_query_page_rows": 100,
+    "gsc_packs_rows": 1,
+    "gsc_store_rows": 0,
+    "etsy_credentials_present": false,
+    "kdp_format_fit": "not_applicable_software_zip"
+  },
+  "artifacts": [
+    {
+      "rank": 1,
+      "slug": "best-sec-form-d-outbound-deal-flow-spreadsheet-template",
+      "gumroad_code": "nzumh",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "sec-form-d-deal-flow",
+        "n8n_category": "Sales",
+        "hub_title": "SEC Form D Private-Placement Deal-Flow Triage (EDGAR -> Slack/Sheets)"
+      },
+      "mcp_engine": "sec_form_d",
+      "verified_gsc_intent": {
+        "matched_surface": "https://formd.listingrail.com/raises/",
+        "observed_queries": [
+          "115 ventures llp",
+          "peg paste funding"
+        ],
+        "target_queries": [
+          "sec form d outbound spreadsheet template",
+          "n8n sec edgar form d workflow"
+        ]
+      },
+      "etsy": {
+        "fit": "high_digital_template",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 2,
+      "slug": "construction-takeoff-bid-tracking",
+      "gumroad_code": "noheb",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "construction-bid-tracking",
+        "n8n_category": "Finance & Accounting",
+        "hub_title": "Construction Takeoff & Subcontractor Bid Variance Monitor (CSI Division Alerts)"
+      },
+      "mcp_engine": "construction_bid",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/",
+        "observed_queries": [],
+        "target_queries": [
+          "construction bid tracking n8n template",
+          "subcontractor bid revision variance sheet"
+        ]
+      },
+      "etsy": {
+        "fit": "high_digital_template",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 3,
+      "slug": "b2b-data-ops-enrichment",
+      "gumroad_code": "rdpjif",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "b2b-data-ops-enrichment",
+        "n8n_category": "Sales",
+        "hub_title": "B2B Account Domain Normalization, Dedupe & Enrichment Waterfall Router"
+      },
+      "mcp_engine": "b2b_enrichment",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/",
+        "observed_queries": [],
+        "target_queries": [
+          "n8n b2b lead enrichment waterfall template",
+          "crm domain deduplication workflow"
+        ]
+      },
+      "etsy": {
+        "fit": "medium_notion_ops_kit",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 4,
+      "slug": "yahoo-finance-ops-pack",
+      "gumroad_code": "fdgec",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "yahoo-finance-ops",
+        "n8n_category": "Finance & Accounting",
+        "hub_title": "Yahoo Finance Daily Ticker Metric Diff, Stale-Feed & Drawdown Alerts"
+      },
+      "mcp_engine": "yahoo_finance",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/",
+        "observed_queries": [],
+        "target_queries": [
+          "yahoo finance n8n workflow template",
+          "stock drawdown alert csv automation"
+        ]
+      },
+      "etsy": {
+        "fit": "high_digital_template",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 5,
+      "slug": "best-competitor-price-stock-out-map-api-ops-n8n-workflow-template",
+      "gumroad_code": "yxynnh",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "competitor-price-map",
+        "n8n_category": "Marketing",
+        "hub_title": "Ecommerce Competitor Price Drop, Stock-Out & MAP Violation Detector"
+      },
+      "mcp_engine": "price_map",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/",
+        "observed_queries": [],
+        "target_queries": [
+          "n8n competitor price monitoring workflow",
+          "map violation stockout alert template"
+        ]
+      },
+      "etsy": {
+        "fit": "low_api_ops_workflow",
+        "status": "deferred_low_fit"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 6,
+      "slug": "best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template",
+      "gumroad_code": "uxzeiu",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "eu-uk-procurement-tenders",
+        "n8n_category": "Sales",
+        "hub_title": "EU TED & UK Find a Tender High-Value Public Procurement Alerts (>= 100k)"
+      },
+      "mcp_engine": "eu_uk_procurement",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/",
+        "observed_queries": [],
+        "target_queries": [
+          "eu ted tender alerts n8n workflow",
+          "uk find a tender automation template"
+        ]
+      },
+      "etsy": {
+        "fit": "low_b2g_workflow",
+        "status": "deferred_low_fit"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 7,
+      "slug": "best-eu-us-district-rental-yield-ops-n8n-workflow-template",
+      "gumroad_code": "qhehni",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "eu-us-district-rental-yield",
+        "n8n_category": "Finance & Accounting",
+        "hub_title": "EU & US District Rental Yield, Rent Growth & Vacancy Monitor"
+      },
+      "mcp_engine": "district_rental_yield",
+      "verified_gsc_intent": {
+        "matched_surface": "https://listingrail.com/markets/zumper/san-francisco/",
+        "observed_queries": [
+          "zumper rentals"
+        ],
+        "target_queries": [
+          "district rental yield n8n workflow",
+          "real estate cap rate tracker spreadsheet"
+        ]
+      },
+      "etsy": {
+        "fit": "high_digital_template",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 8,
+      "slug": "best-listingrail-b2b2b-ops-n8n-workflow-template",
+      "gumroad_code": "pkgnox",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "listingrail-b2b2b-feed-monitor",
+        "n8n_category": "IT Ops",
+        "hub_title": "Multi-Tenant Property Listing Feed SLA, Freshness & Zero-Row Monitor"
+      },
+      "mcp_engine": "listingrail_b2b2b",
+      "verified_gsc_intent": {
+        "matched_surface": "https://listingrail.com/",
+        "observed_queries": [
+          "listingrail",
+          "zumper rentals"
+        ],
+        "target_queries": [
+          "property listing feed sla monitor n8n",
+          "multi tenant data feed health check"
+        ]
+      },
+      "etsy": {
+        "fit": "low_api_ops_workflow",
+        "status": "deferred_low_fit"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 9,
+      "slug": "best-saas-churn-renewal-ops-n8n-workflow-template",
+      "gumroad_code": "pclgsc",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "saas-churn-renewal-ops",
+        "n8n_category": "Support",
+        "hub_title": "SaaS Churn & Silent-Account Renewal Risk Triage (60-Day Window)"
+      },
+      "mcp_engine": "saas_churn_renewal",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/",
+        "observed_queries": [],
+        "target_queries": [
+          "saas churn renewal risk n8n workflow",
+          "silent account customer success alert"
+        ]
+      },
+      "etsy": {
+        "fit": "medium_notion_ops_kit",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    },
+    {
+      "rank": 10,
+      "slug": "best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat",
+      "gumroad_code": "xuvrkj",
+      "n8n_templates": {
+        "status": "attached_mit_and_hub_kit",
+        "workflow_id": "saas-seat-utilization-risk",
+        "n8n_category": "Support",
+        "hub_title": "SaaS Seat Utilization Contraction & Expansion Alert Monitor"
+      },
+      "mcp_engine": "saas_seat_utilization",
+      "verified_gsc_intent": {
+        "matched_surface": "https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/",
+        "observed_queries": [],
+        "target_queries": [
+          "saas seat utilization monitor n8n",
+          "enterprise license contraction alert workflow"
+        ]
+      },
+      "etsy": {
+        "fit": "medium_notion_ops_kit",
+        "status": "needs_etsy_shop_setup"
+      },
+      "kdp": {
+        "fit": "not_applicable_software_zip",
+        "status": "skipped_policy_mismatch"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.benthepythondev00/ops-pack-mcp",
+  "title": "Ops Pack MCP: n8n & Make Workflow Starters and Offline Snapshot Audits",
+  "description": "Zero-dependency MIT MCP server for browsing 15 B2B/finance/construction/ecommerce Ops Packs, exporting n8n and Make.com templates, and running offline snapshot audits.",
+  "repository": {
+    "url": "https://github.com/benthepythondev00/ops-pack-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://benthepythondev00.github.io/packs/",
+  "version": "1.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "github:benthepythondev00/ops-pack-mcp",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

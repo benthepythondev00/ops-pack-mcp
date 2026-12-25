@@ -1,0 +1,3167 @@
+{
+  "sec-form-d-deal-flow": {
+    "n8n": {
+      "name": "SEC Form D Outbound Deal-Flow Triage (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 6
+                }
+              ]
+            }
+          },
+          "id": "6cb83aba-dad9-5ad2-b8e9-3c22f4a26b17",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"company_name\": \"Northstar Robotics Inc.\",\n    \"cik\": \"1984210\",\n    \"accession_number\": \"0001984210-26-000001\",\n    \"filing_date\": \"2026-12-22\",\n    \"industry_group\": \"Technology\",\n    \"state\": \"CA\",\n    \"total_offering_amount_usd\": 4500000,\n    \"total_amount_sold_usd\": 2750000,\n    \"is_amendment\": false\n  },\n  {\n    \"company_name\": \"Northstar Robotics Inc.\",\n    \"cik\": \"1984210\",\n    \"accession_number\": \"0001984210-26-000001\",\n    \"filing_date\": \"2026-12-22\",\n    \"industry_group\": \"Technology\",\n    \"state\": \"CA\",\n    \"total_offering_amount_usd\": 4500000,\n    \"total_amount_sold_usd\": 2750000,\n    \"is_amendment\": false\n  },\n  {\n    \"company_name\": \"Harbor Health Partners LP\",\n    \"cik\": \"1872301\",\n    \"accession_number\": \"0001872301-26-000004\",\n    \"filing_date\": \"2026-12-21\",\n    \"industry_group\": \"Health Care\",\n    \"state\": \"MA\",\n    \"total_offering_amount_usd\": 12000000,\n    \"total_amount_sold_usd\": 4000000,\n    \"is_amendment\": true\n  },\n  {\n    \"company_name\": \"Local Coffee Roasters LLC\",\n    \"cik\": \"1990105\",\n    \"accession_number\": \"0001990105-26-000001\",\n    \"filing_date\": \"2026-12-22\",\n    \"industry_group\": \"Retail\",\n    \"state\": \"OR\",\n    \"total_offering_amount_usd\": 250000,\n    \"total_amount_sold_usd\": 100000,\n    \"is_amendment\": false\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "6169a323-6468-5a6e-b623-7cc405000e38",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic SEC Form D deal-flow triage (MIT starter).\n// Full $149 Ops Pack (Notion blueprint, 600+ row CSV, ROI calculator):\n// https://benthepythondev.gumroad.com/l/nzumh\nconst MIN_OFFERING_USD = 1000000;\nconst seen = new Set();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const cik = String(row.cik || \"\").trim().padStart(10, \"0\");\n  const accession = String(row.accession_number || \"\").trim();\n  const dedupeKey = `${cik}:${accession}`;\n  if (!accession || seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const amountUsd = Number(row.total_offering_amount_usd || 0);\n  const amountSoldUsd = Number(row.total_amount_sold_usd || 0);\n  const isAmendment = Boolean(row.is_amendment);\n  const flags = [];\n\n  if (amountUsd >= MIN_OFFERING_USD) flags.push(\"meets_min_raise\");\n  if (!isAmendment) flags.push(\"new_offering\");\n  else flags.push(\"amendment_followup\");\n  if (amountUsd > 0 && amountSoldUsd / amountUsd >= 0.5) flags.push(\"half_filled\");\n\n  const qualified = amountUsd >= MIN_OFFERING_USD;\n  out.push({\n    json: {\n      dedupe_key: dedupeKey,\n      company_name: String(row.company_name || \"\").trim(),\n      cik,\n      accession_number: accession,\n      filing_date: String(row.filing_date || \"\").trim(),\n      industry_group: String(row.industry_group || \"Unknown\").trim(),\n      state: String(row.state || \"\").trim(),\n      total_offering_amount_usd: amountUsd,\n      total_amount_sold_usd: amountSoldUsd,\n      is_amendment: isAmendment,\n      qualified,\n      flags,\n      priority: qualified && !isAmendment ? \"P1\" : qualified ? \"P2\" : \"skip\",\n      pack_url: \"https://benthepythondev.gumroad.com/l/nzumh\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "b4f0bf14-4da7-56ca-8837-d4ade4f79cbe",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "01c144bd-5b10-5107-8832-9e32673cc13f",
+                  "leftValue": "={{ $json.qualified }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "bae9f662-3709-5254-af0f-9334bfe550ea",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "b8cb4c1a-51a5-5fc2-a7d7-00a359f6317f",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-sec-form-d-deal-flow-starter",
+        "packName": "SEC Form D Outbound Deal-Flow Kit",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-sec-form-d-outbound-deal-flow-spreadsheet-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/nzumh",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "finance",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "SEC Form D Outbound Deal-Flow Triage (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (SEC Form D Outbound Deal-Flow Kit, $149 one-time): https://benthepythondev.gumroad.com/l/nzumh"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Qualified Form D (>= $1M)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.total_offering_amount_usd}}",
+                  "b": "1000000",
+                  "o": "number:greaterOrEqual"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[SEC Form D Outbound Deal-Flow Kit] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-sec-form-d-outbound-deal-flow-spreadsheet-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-sec-form-d-outbound-deal-flow-spreadsheet-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/nzumh"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-sec-form-d-outbound-deal-flow-spreadsheet-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/nzumh",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "company_name": "Northstar Robotics Inc.",
+        "cik": "1984210",
+        "accession_number": "0001984210-26-000001",
+        "filing_date": "2026-12-22",
+        "industry_group": "Technology",
+        "state": "CA",
+        "total_offering_amount_usd": 4500000,
+        "total_amount_sold_usd": 2750000,
+        "is_amendment": false
+      },
+      {
+        "company_name": "Northstar Robotics Inc.",
+        "cik": "1984210",
+        "accession_number": "0001984210-26-000001",
+        "filing_date": "2026-12-22",
+        "industry_group": "Technology",
+        "state": "CA",
+        "total_offering_amount_usd": 4500000,
+        "total_amount_sold_usd": 2750000,
+        "is_amendment": false
+      },
+      {
+        "company_name": "Harbor Health Partners LP",
+        "cik": "1872301",
+        "accession_number": "0001872301-26-000004",
+        "filing_date": "2026-12-21",
+        "industry_group": "Health Care",
+        "state": "MA",
+        "total_offering_amount_usd": 12000000,
+        "total_amount_sold_usd": 4000000,
+        "is_amendment": true
+      },
+      {
+        "company_name": "Local Coffee Roasters LLC",
+        "cik": "1990105",
+        "accession_number": "0001990105-26-000001",
+        "filing_date": "2026-12-22",
+        "industry_group": "Retail",
+        "state": "OR",
+        "total_offering_amount_usd": 250000,
+        "total_amount_sold_usd": 100000,
+        "is_amendment": false
+      }
+    ]
+  },
+  "construction-bid-tracking": {
+    "n8n": {
+      "name": "Construction Takeoff & Bid Variance Monitor (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 12
+                }
+              ]
+            }
+          },
+          "id": "bb1d7ae9-7f40-5220-9937-142dc3c3d908",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"project_id\": \"PRJ-204\",\n    \"csi_division\": \"03 - Concrete\",\n    \"subcontractor\": \"Apex Concrete LLC\",\n    \"baseline_estimate_usd\": 180000,\n    \"submitted_bid_usd\": 196200,\n    \"bid_status\": \"submitted\",\n    \"scope_confirmed\": true\n  },\n  {\n    \"project_id\": \"PRJ-204\",\n    \"csi_division\": \"26 - Electrical\",\n    \"subcontractor\": \"Brightline Electric\",\n    \"baseline_estimate_usd\": 240000,\n    \"submitted_bid_usd\": 244000,\n    \"bid_status\": \"submitted\",\n    \"scope_confirmed\": true\n  },\n  {\n    \"project_id\": \"PRJ-204\",\n    \"csi_division\": \"23 - HVAC\",\n    \"subcontractor\": \"Summit Mechanical\",\n    \"baseline_estimate_usd\": 310000,\n    \"submitted_bid_usd\": 310000,\n    \"bid_status\": \"overdue\",\n    \"scope_confirmed\": false\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "fb7f0646-7f79-59c5-bfb8-8994b1725719",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic construction takeoff & bid variance monitor (MIT starter).\n// Full $139 Ops Pack (550-row CSV, Notion blueprint, ROI calculator):\n// https://benthepythondev.gumroad.com/l/noheb\nconst VARIANCE_PCT_THRESHOLD = 5.0;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const baseline = Number(row.baseline_estimate_usd || 0);\n  const currentBid = Number(row.submitted_bid_usd || 0);\n  const varianceUsd = Number((currentBid - baseline).toFixed(2));\n  const variancePct = baseline > 0 ? Number((((currentBid - baseline) / baseline) * 100).toFixed(2)) : 0;\n  const status = String(row.bid_status || \"\").toLowerCase().trim();\n  const flags = [];\n\n  if (Math.abs(variancePct) >= VARIANCE_PCT_THRESHOLD) {\n    flags.push(variancePct > 0 ? \"cost_overrun\" : \"suspicious_underbid\");\n  }\n  if (status === \"overdue\" || status === \"missing\") flags.push(\"overdue_subcontractor\");\n  if (!row.scope_confirmed) flags.push(\"scope_unconfirmed\");\n\n  const needsReview = flags.length > 0;\n  out.push({\n    json: {\n      project_id: String(row.project_id || \"\").trim(),\n      csi_division: String(row.csi_division || \"\").trim(),\n      subcontractor: String(row.subcontractor || \"\").trim(),\n      baseline_estimate_usd: baseline,\n      submitted_bid_usd: currentBid,\n      variance_usd: varianceUsd,\n      variance_pct: variancePct,\n      bid_status: status || \"submitted\",\n      needs_review: needsReview,\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/noheb\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "38cd3d6d-a735-5d3b-a56f-8c3a5768d8e9",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "8e524316-c559-564c-a6c5-8cd1207ec80a",
+                  "leftValue": "={{ $json.needs_review }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "d627150c-30e0-5226-a0ed-2ba015db250a",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "f2cd8fdf-3933-55b2-883d-24a00303cc42",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-construction-bid-tracking-starter",
+        "packName": "Construction Takeoff & Bid Tracking Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/noheb",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "construction",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "Construction Takeoff & Bid Variance Monitor (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (Construction Takeoff & Bid Tracking Ops Pack, $139 one-time): https://benthepythondev.gumroad.com/l/noheb"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Bid Variance >= 5% or Overdue",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.variance_pct}}",
+                  "b": "5",
+                  "o": "number:greaterOrEqual"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[Construction Takeoff & Bid Tracking Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/noheb"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/construction-takeoff-bid-tracking/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/noheb",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "project_id": "PRJ-204",
+        "csi_division": "03 - Concrete",
+        "subcontractor": "Apex Concrete LLC",
+        "baseline_estimate_usd": 180000,
+        "submitted_bid_usd": 196200,
+        "bid_status": "submitted",
+        "scope_confirmed": true
+      },
+      {
+        "project_id": "PRJ-204",
+        "csi_division": "26 - Electrical",
+        "subcontractor": "Brightline Electric",
+        "baseline_estimate_usd": 240000,
+        "submitted_bid_usd": 244000,
+        "bid_status": "submitted",
+        "scope_confirmed": true
+      },
+      {
+        "project_id": "PRJ-204",
+        "csi_division": "23 - HVAC",
+        "subcontractor": "Summit Mechanical",
+        "baseline_estimate_usd": 310000,
+        "submitted_bid_usd": 310000,
+        "bid_status": "overdue",
+        "scope_confirmed": false
+      }
+    ]
+  },
+  "b2b-data-ops-enrichment": {
+    "n8n": {
+      "name": "B2B Account Normalization & Enrichment Triage (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 24
+                }
+              ]
+            }
+          },
+          "id": "9bc7e15c-55e7-5b65-b890-d8f6459a0430",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"company_name\": \"Acme Logistics\",\n    \"website\": \"https://www.AcmeLogistics.com/about\",\n    \"industry\": \"Logistics\",\n    \"employee_count\": 210,\n    \"contact_email\": \"ops@acmelogistics.com\",\n    \"linkedin_url\": \"https://linkedin.com/company/acme-logistics\"\n  },\n  {\n    \"company_name\": \"Acme Logistics Inc\",\n    \"domain\": \"acmelogistics.com\",\n    \"industry\": \"Logistics\",\n    \"employee_count\": 210,\n    \"contact_email\": \"\",\n    \"linkedin_url\": \"\"\n  },\n  {\n    \"company_name\": \"MetricFlow Systems\",\n    \"domain\": \"metricflow.io\",\n    \"industry\": \"Software\",\n    \"employee_count\": 0,\n    \"contact_email\": \"\",\n    \"linkedin_url\": \"\"\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "6efb3ee5-3a1a-5d2c-8e9e-65e7a4cc3b85",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic B2B account normalization & enrichment scorer (MIT starter).\n// Full $129 Ops Pack (1,000-row CSV, 4-node n8n workflow, Notion blueprint):\n// https://benthepythondev.gumroad.com/l/rdpjif\nconst REQUIRED_FIELDS = [\"company_name\", \"domain\", \"industry\", \"employee_count\", \"contact_email\", \"linkedin_url\"];\nconst seenDomains = new Set();\nconst out = [];\n\nfunction normalizeDomain(raw) {\n  return String(raw || \"\")\n    .toLowerCase()\n    .trim()\n    .replace(/^https?:\\/\\//, \"\")\n    .replace(/^www\\./, \"\")\n    .split(\"/\")[0];\n}\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const domain = normalizeDomain(row.domain || row.website);\n  const isDuplicate = Boolean(domain && seenDomains.has(domain));\n  if (domain) seenDomains.add(domain);\n\n  const missing = [];\n  for (const field of REQUIRED_FIELDS) {\n    const val = field === \"domain\" ? domain : row[field];\n    if (val === undefined || val === null || String(val).trim() === \"\" || Number(val) === 0) {\n      missing.push(field);\n    }\n  }\n\n  const completenessScore = Math.round(((REQUIRED_FIELDS.length - missing.length) / REQUIRED_FIELDS.length) * 100);\n  const needsEnrichment = !isDuplicate && completenessScore < 75;\n\n  out.push({\n    json: {\n      company_name: String(row.company_name || \"\").trim(),\n      normalized_domain: domain,\n      is_duplicate: isDuplicate,\n      completeness_score: completenessScore,\n      missing_fields: missing,\n      needs_enrichment: needsEnrichment,\n      waterfall_tier: needsEnrichment ? (missing.includes(\"contact_email\") ? \"email_waterfall\" : \"firmographic_only\") : \"ready\",\n      pack_url: \"https://benthepythondev.gumroad.com/l/rdpjif\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "ca828cb2-fb06-5373-80e3-e66b20c51ef6",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "57f42b1a-a826-539f-9cea-7ae3227b2770",
+                  "leftValue": "={{ $json.needs_enrichment }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "62226ad3-af8a-5400-95c9-f56bbf1466dd",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "29a90013-741b-5194-b477-127f3af99890",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-b2b-data-ops-enrichment-starter",
+        "packName": "B2B Data Ops & Enrichment Automation Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/rdpjif",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "b2b",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "B2B Account Normalization & Enrichment Triage (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (B2B Data Ops & Enrichment Automation Pack, $129 one-time): https://benthepythondev.gumroad.com/l/rdpjif"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Incomplete Account (< 75% Complete)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.completeness_score}}",
+                  "b": "75",
+                  "o": "number:less"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[B2B Data Ops & Enrichment Automation Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/rdpjif"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/b2b-data-ops-enrichment/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/rdpjif",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "company_name": "Acme Logistics",
+        "website": "https://www.AcmeLogistics.com/about",
+        "industry": "Logistics",
+        "employee_count": 210,
+        "contact_email": "ops@acmelogistics.com",
+        "linkedin_url": "https://linkedin.com/company/acme-logistics"
+      },
+      {
+        "company_name": "Acme Logistics Inc",
+        "domain": "acmelogistics.com",
+        "industry": "Logistics",
+        "employee_count": 210,
+        "contact_email": "",
+        "linkedin_url": ""
+      },
+      {
+        "company_name": "MetricFlow Systems",
+        "domain": "metricflow.io",
+        "industry": "Software",
+        "employee_count": 0,
+        "contact_email": "",
+        "linkedin_url": ""
+      }
+    ]
+  },
+  "yahoo-finance-ops": {
+    "n8n": {
+      "name": "Yahoo Finance Daily Metric Diff & Drawdown Alert (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 24
+                }
+              ]
+            }
+          },
+          "id": "ec905f48-ca8d-5e34-962e-962666e498da",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"ticker\": \"NVDA\",\n    \"price\": 124.5,\n    \"previous_close\": 134.0,\n    \"currency\": \"USD\",\n    \"expected_currency\": \"USD\",\n    \"quote_age_hours\": 1\n  },\n  {\n    \"ticker\": \"MSFT\",\n    \"price\": 438.2,\n    \"previous_close\": 435.0,\n    \"currency\": \"USD\",\n    \"expected_currency\": \"USD\",\n    \"quote_age_hours\": 1\n  },\n  {\n    \"ticker\": \"SAP.DE\",\n    \"price\": 241.0,\n    \"previous_close\": 240.0,\n    \"currency\": \"EUR\",\n    \"expected_currency\": \"EUR\",\n    \"quote_age_hours\": 72\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "2ac4c983-58c0-5475-97ab-3750e57780f0",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic Yahoo Finance daily metric diff & drawdown monitor (MIT starter).\n// Full $129 Ops Pack (800-row 5-column CSV, Notion blueprint, ROI calculator):\n// https://benthepythondev.gumroad.com/l/fdgec\nconst MOVE_PCT_THRESHOLD = 5.0;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const ticker = String(row.ticker || \"\").toUpperCase().trim();\n  const prevClose = Number(row.previous_close || 0);\n  const currentPrice = Number(row.price || 0);\n  const changePct = prevClose > 0 ? Number((((currentPrice - prevClose) / prevClose) * 100).toFixed(2)) : 0;\n  const staleHours = Number(row.quote_age_hours || 0);\n  const flags = [];\n\n  if (Math.abs(changePct) >= MOVE_PCT_THRESHOLD) {\n    flags.push(changePct > 0 ? \"large_gain\" : \"large_drawdown\");\n  }\n  if (staleHours > 48) flags.push(\"stale_feed\");\n  if (row.expected_currency && row.currency && row.expected_currency !== row.currency) {\n    flags.push(\"currency_mismatch\");\n  }\n\n  out.push({\n    json: {\n      ticker,\n      price: currentPrice,\n      previous_close: prevClose,\n      change_pct: changePct,\n      currency: String(row.currency || \"USD\"),\n      quote_age_hours: staleHours,\n      alert_triggered: flags.length > 0,\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/fdgec\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "a02a24ab-86ec-5543-b7f1-e835bf0604a8",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "57cb5d7d-11a7-5258-8221-63f892cec89c",
+                  "leftValue": "={{ $json.alert_triggered }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "d2ec0b26-606c-58e4-a38a-82d8c5ac60e8",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "7d043641-52eb-56e1-8392-92a30164e7df",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-yahoo-finance-ops-starter",
+        "packName": "Yahoo Finance Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/fdgec",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "finance",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "Yahoo Finance Daily Metric Diff & Drawdown Alert (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (Yahoo Finance Ops Pack, $129 one-time): https://benthepythondev.gumroad.com/l/fdgec"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Move >= 5% or Stale Quote",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.change_pct}}",
+                  "b": "5",
+                  "o": "number:greaterOrEqual"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[Yahoo Finance Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/fdgec"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/yahoo-finance-ops-pack/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/fdgec",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "ticker": "NVDA",
+        "price": 124.5,
+        "previous_close": 134.0,
+        "currency": "USD",
+        "expected_currency": "USD",
+        "quote_age_hours": 1
+      },
+      {
+        "ticker": "MSFT",
+        "price": 438.2,
+        "previous_close": 435.0,
+        "currency": "USD",
+        "expected_currency": "USD",
+        "quote_age_hours": 1
+      },
+      {
+        "ticker": "SAP.DE",
+        "price": 241.0,
+        "previous_close": 240.0,
+        "currency": "EUR",
+        "expected_currency": "EUR",
+        "quote_age_hours": 72
+      }
+    ]
+  },
+  "competitor-price-map": {
+    "n8n": {
+      "name": "Competitor Price, Stock-Out & MAP Violation Monitor (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 6
+                }
+              ]
+            }
+          },
+          "id": "aad97ca5-dc21-5c90-9046-0768c7fb3c61",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"sku\": \"PRO-HEADSET-900\",\n    \"competitor\": \"ElectroMart\",\n    \"map_price_usd\": 199.0,\n    \"previous_price_usd\": 199.0,\n    \"observed_price_usd\": 174.99,\n    \"previous_stock\": \"in_stock\",\n    \"current_stock\": \"in_stock\"\n  },\n  {\n    \"sku\": \"USB-DOCK-14\",\n    \"competitor\": \"TechOutlet\",\n    \"map_price_usd\": 89.0,\n    \"previous_price_usd\": 92.0,\n    \"observed_price_usd\": 92.0,\n    \"previous_stock\": \"in_stock\",\n    \"current_stock\": \"out_of_stock\"\n  },\n  {\n    \"sku\": \"DESK-MAT-XL\",\n    \"competitor\": \"OfficeDirect\",\n    \"map_price_usd\": 39.0,\n    \"previous_price_usd\": 42.0,\n    \"observed_price_usd\": 42.0,\n    \"previous_stock\": \"in_stock\",\n    \"current_stock\": \"in_stock\"\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "397e791b-c724-50d2-9d6c-315ec6a7a84b",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic competitor price, stock-out & MAP violation detector (MIT starter).\n// Full $119 Ops Pack (600-row CSV, offline 3-node n8n workflow, Notion blueprint):\n// https://benthepythondev.gumroad.com/l/yxynnh\nconst DROP_PCT_THRESHOLD = 8.0;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const mapPrice = Number(row.map_price_usd || 0);\n  const prevPrice = Number(row.previous_price_usd || 0);\n  const observed = Number(row.observed_price_usd || 0);\n  const dropPct = prevPrice > 0 ? Number((((prevPrice - observed) / prevPrice) * 100).toFixed(2)) : 0;\n  const prevStock = String(row.previous_stock || \"\").toLowerCase().trim();\n  const currStock = String(row.current_stock || \"\").toLowerCase().trim();\n  const flags = [];\n\n  if (mapPrice > 0 && observed > 0 && observed < mapPrice) flags.push(\"map_violation\");\n  if (prevStock === \"in_stock\" && currStock === \"out_of_stock\") flags.push(\"stockout_transition\");\n  if (dropPct >= DROP_PCT_THRESHOLD) flags.push(\"competitor_price_drop\");\n\n  out.push({\n    json: {\n      sku: String(row.sku || \"\").trim(),\n      competitor: String(row.competitor || \"\").trim(),\n      map_price_usd: mapPrice,\n      observed_price_usd: observed,\n      map_gap_usd: mapPrice > 0 ? Number((mapPrice - observed).toFixed(2)) : 0,\n      price_drop_pct: dropPct,\n      current_stock: currStock,\n      alert_triggered: flags.length > 0,\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/yxynnh\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "0462c419-fa9e-5815-969e-84b27c7e70b3",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "3bebd3d7-29e0-5aa4-bd4c-2537b9c081f0",
+                  "leftValue": "={{ $json.alert_triggered }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "2fda8992-909c-5eae-9ce5-187dbeafb94a",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "ce38c8b9-5d7c-5f03-a4a4-121eefc946d7",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-competitor-price-map-starter",
+        "packName": "Competitor Price, Stock-Out & MAP & API Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/yxynnh",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "ecommerce",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "Competitor Price, Stock-Out & MAP Violation Monitor (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (Competitor Price, Stock-Out & MAP & API Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/yxynnh"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "MAP Violation or Stock-Out",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.alert_triggered}}",
+                  "b": "true",
+                  "o": "boolean:equal"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[Competitor Price, Stock-Out & MAP & API Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/yxynnh"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-competitor-price-stock-out-map-api-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/yxynnh",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "sku": "PRO-HEADSET-900",
+        "competitor": "ElectroMart",
+        "map_price_usd": 199.0,
+        "previous_price_usd": 199.0,
+        "observed_price_usd": 174.99,
+        "previous_stock": "in_stock",
+        "current_stock": "in_stock"
+      },
+      {
+        "sku": "USB-DOCK-14",
+        "competitor": "TechOutlet",
+        "map_price_usd": 89.0,
+        "previous_price_usd": 92.0,
+        "observed_price_usd": 92.0,
+        "previous_stock": "in_stock",
+        "current_stock": "out_of_stock"
+      },
+      {
+        "sku": "DESK-MAT-XL",
+        "competitor": "OfficeDirect",
+        "map_price_usd": 39.0,
+        "previous_price_usd": 42.0,
+        "observed_price_usd": 42.0,
+        "previous_stock": "in_stock",
+        "current_stock": "in_stock"
+      }
+    ]
+  },
+  "eu-uk-procurement-tenders": {
+    "n8n": {
+      "name": "EU & UK Public Procurement Tender Alerts (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 12
+                }
+              ]
+            }
+          },
+          "id": "aa7959d3-c292-5364-87b7-97ae2aaa8b33",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"notice_id\": \"TED-2026-441021\",\n    \"portal\": \"EU_TED\",\n    \"buyer\": \"City of Munich IT Directorate\",\n    \"title\": \"Cloud Data Warehouse Modernization\",\n    \"cpv_code\": \"72200000\",\n    \"estimated_value\": 420000,\n    \"currency\": \"EUR\",\n    \"days_to_deadline\": 11\n  },\n  {\n    \"notice_id\": \"TED-2026-441021\",\n    \"portal\": \"EU_TED\",\n    \"buyer\": \"City of Munich IT Directorate\",\n    \"title\": \"Cloud Data Warehouse Modernization\",\n    \"cpv_code\": \"72200000\",\n    \"estimated_value\": 420000,\n    \"currency\": \"EUR\",\n    \"days_to_deadline\": 11\n  },\n  {\n    \"notice_id\": \"FTS-2026-08912\",\n    \"portal\": \"UK_FTS\",\n    \"buyer\": \"NHS Digital Procurement\",\n    \"title\": \"Automated Audit Log Pipeline\",\n    \"cpv_code\": \"72262000\",\n    \"estimated_value\": 185000,\n    \"currency\": \"GBP\",\n    \"days_to_deadline\": 24\n  },\n  {\n    \"notice_id\": \"TED-2026-441099\",\n    \"portal\": \"EU_TED\",\n    \"buyer\": \"Local Parish Council\",\n    \"title\": \"Static Website Brochure Update\",\n    \"cpv_code\": \"72413000\",\n    \"estimated_value\": 28000,\n    \"currency\": \"EUR\",\n    \"days_to_deadline\": 9\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "d5e675af-c960-567d-8a52-ebfd3a9d2f0b",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic EU & UK public procurement tender alert router (MIT starter).\n// Full $119 Ops Pack (600-row CSV, offline 3-node n8n workflow, Notion blueprint):\n// https://benthepythondev.gumroad.com/l/uxzeiu\nconst MIN_VALUE = 100000;\nconst URGENT_DAYS = 14;\nconst seen = new Set();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const noticeId = String(row.notice_id || \"\").trim();\n  if (!noticeId || seen.has(noticeId)) continue;\n  seen.add(noticeId);\n\n  const value = Number(row.estimated_value || 0);\n  const daysLeft = Number(row.days_to_deadline ?? 999);\n  const cpv = String(row.cpv_code || \"\").trim();\n  const flags = [];\n\n  if (value >= MIN_VALUE) flags.push(\"meets_value_threshold\");\n  if (daysLeft >= 0 && daysLeft <= URGENT_DAYS) flags.push(\"urgent_deadline\");\n  if (String(row.portal || \"\").toUpperCase() === \"UK_FTS\") flags.push(\"uk_find_a_tender\");\n  else flags.push(\"eu_ted\");\n\n  const qualified = value >= MIN_VALUE && daysLeft >= 0;\n  out.push({\n    json: {\n      notice_id: noticeId,\n      portal: String(row.portal || \"EU_TED\").trim(),\n      buyer: String(row.buyer || \"\").trim(),\n      title: String(row.title || \"\").trim(),\n      cpv_code: cpv,\n      estimated_value: value,\n      currency: String(row.currency || \"EUR\").trim(),\n      days_to_deadline: daysLeft,\n      qualified,\n      priority: qualified && daysLeft <= URGENT_DAYS ? \"P1\" : qualified ? \"P2\" : \"skip\",\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/uxzeiu\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "def61154-51f4-5b7d-9d24-d3b1c85bbe81",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "77c95cca-2a70-52ca-9911-cedf285fdabd",
+                  "leftValue": "={{ $json.qualified }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "d1a16d25-c6e4-5116-b1b9-4ca28d5c30fd",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "83b5264e-520c-5c13-b320-c21f509e8aae",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-eu-uk-procurement-tenders-starter",
+        "packName": "EU & UK Public Procurement Tender Alerts Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/uxzeiu",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "procurement",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "EU & UK Public Procurement Tender Alerts (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (EU & UK Public Procurement Tender Alerts Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/uxzeiu"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Qualified Tender (>= 100k)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.estimated_value}}",
+                  "b": "100000",
+                  "o": "number:greaterOrEqual"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[EU & UK Public Procurement Tender Alerts Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/uxzeiu"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-eu-uk-public-procurement-tender-alerts-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/uxzeiu",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "notice_id": "TED-2026-441021",
+        "portal": "EU_TED",
+        "buyer": "City of Munich IT Directorate",
+        "title": "Cloud Data Warehouse Modernization",
+        "cpv_code": "72200000",
+        "estimated_value": 420000,
+        "currency": "EUR",
+        "days_to_deadline": 11
+      },
+      {
+        "notice_id": "TED-2026-441021",
+        "portal": "EU_TED",
+        "buyer": "City of Munich IT Directorate",
+        "title": "Cloud Data Warehouse Modernization",
+        "cpv_code": "72200000",
+        "estimated_value": 420000,
+        "currency": "EUR",
+        "days_to_deadline": 11
+      },
+      {
+        "notice_id": "FTS-2026-08912",
+        "portal": "UK_FTS",
+        "buyer": "NHS Digital Procurement",
+        "title": "Automated Audit Log Pipeline",
+        "cpv_code": "72262000",
+        "estimated_value": 185000,
+        "currency": "GBP",
+        "days_to_deadline": 24
+      },
+      {
+        "notice_id": "TED-2026-441099",
+        "portal": "EU_TED",
+        "buyer": "Local Parish Council",
+        "title": "Static Website Brochure Update",
+        "cpv_code": "72413000",
+        "estimated_value": 28000,
+        "currency": "EUR",
+        "days_to_deadline": 9
+      }
+    ]
+  },
+  "eu-us-district-rental-yield": {
+    "n8n": {
+      "name": "EU & US District Rental Yield & Cap-Rate Monitor (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 24
+                }
+              ]
+            }
+          },
+          "id": "bf60617a-99b9-5b57-943a-5300312bdcf7",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"country\": \"US\",\n    \"city\": \"Cleveland\",\n    \"district\": \"Ohio City\",\n    \"median_purchase_price\": 240000,\n    \"median_monthly_rent\": 1650,\n    \"yoy_rent_growth_pct\": 5.4,\n    \"vacancy_rate_pct\": 4.2\n  },\n  {\n    \"country\": \"DE\",\n    \"city\": \"Leipzig\",\n    \"district\": \"Plagwitz\",\n    \"median_purchase_price\": 295000,\n    \"median_monthly_rent\": 1220,\n    \"yoy_rent_growth_pct\": 6.8,\n    \"vacancy_rate_pct\": 2.9\n  },\n  {\n    \"country\": \"US\",\n    \"city\": \"San Francisco\",\n    \"district\": \"Sunset\",\n    \"median_purchase_price\": 1250000,\n    \"median_monthly_rent\": 4200,\n    \"yoy_rent_growth_pct\": 2.1,\n    \"vacancy_rate_pct\": 4.5\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "d6cb0680-f76b-5c5e-a9fb-795afc61b9dc",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic EU & US district rental yield monitor (MIT starter).\n// Full $119 Ops Pack (600-row CSV, Notion blueprint, ROI calculator):\n// https://benthepythondev.gumroad.com/l/qhehni\nconst MIN_YIELD_PCT = 7.0;\nconst MIN_RENT_GROWTH_PCT = 6.0;\nconst MAX_VACANCY_PCT = 8.0;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const medianPrice = Number(row.median_purchase_price || 0);\n  const monthlyRent = Number(row.median_monthly_rent || 0);\n  const grossYieldPct = medianPrice > 0 ? Number((((monthlyRent * 12) / medianPrice) * 100).toFixed(2)) : 0;\n  const rentGrowthPct = Number(row.yoy_rent_growth_pct || 0);\n  const vacancyPct = Number(row.vacancy_rate_pct || 0);\n  const flags = [];\n\n  if (grossYieldPct >= MIN_YIELD_PCT) flags.push(\"high_gross_yield\");\n  if (rentGrowthPct >= MIN_RENT_GROWTH_PCT) flags.push(\"strong_rent_growth\");\n  if (vacancyPct >= MAX_VACANCY_PCT) flags.push(\"elevated_vacancy\");\n\n  out.push({\n    json: {\n      district_key: `${String(row.country || \"\").toUpperCase()}:${String(row.city || \"\").trim()}:${String(row.district || \"\").trim()}`,\n      country: String(row.country || \"\").toUpperCase(),\n      city: String(row.city || \"\").trim(),\n      district: String(row.district || \"\").trim(),\n      median_purchase_price: medianPrice,\n      median_monthly_rent: monthlyRent,\n      gross_yield_pct: grossYieldPct,\n      yoy_rent_growth_pct: rentGrowthPct,\n      vacancy_rate_pct: vacancyPct,\n      alert_triggered: flags.length > 0,\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/qhehni\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "3a1e679c-eb72-55b8-b74b-8a97d6ec1ecc",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "837fef3c-60cc-5023-950c-b8812ed22568",
+                  "leftValue": "={{ $json.alert_triggered }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "c1c8dc1b-1191-5d5c-8769-82e61ae3f922",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "82090344-2ce4-56f9-a3f2-3816bf603be5",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-eu-us-district-rental-yield-starter",
+        "packName": "EU & US District Rental Yield Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-eu-us-district-rental-yield-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/qhehni",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "real-estate",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "EU & US District Rental Yield & Cap-Rate Monitor (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (EU & US District Rental Yield Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/qhehni"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Yield >= 7% or Rent Growth >= 6%",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.gross_yield_pct}}",
+                  "b": "7",
+                  "o": "number:greaterOrEqual"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[EU & US District Rental Yield Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-eu-us-district-rental-yield-ops-n8n-workflow-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-eu-us-district-rental-yield-ops-n8n-workflow-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/qhehni"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-eu-us-district-rental-yield-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/qhehni",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "country": "US",
+        "city": "Cleveland",
+        "district": "Ohio City",
+        "median_purchase_price": 240000,
+        "median_monthly_rent": 1650,
+        "yoy_rent_growth_pct": 5.4,
+        "vacancy_rate_pct": 4.2
+      },
+      {
+        "country": "DE",
+        "city": "Leipzig",
+        "district": "Plagwitz",
+        "median_purchase_price": 295000,
+        "median_monthly_rent": 1220,
+        "yoy_rent_growth_pct": 6.8,
+        "vacancy_rate_pct": 2.9
+      },
+      {
+        "country": "US",
+        "city": "San Francisco",
+        "district": "Sunset",
+        "median_purchase_price": 1250000,
+        "median_monthly_rent": 4200,
+        "yoy_rent_growth_pct": 2.1,
+        "vacancy_rate_pct": 4.5
+      }
+    ]
+  },
+  "listingrail-b2b2b-feed-monitor": {
+    "n8n": {
+      "name": "Listingrail B2B2B Property Feed Health & SLA Monitor (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 6
+                }
+              ]
+            }
+          },
+          "id": "f7250867-ca64-5ad6-a76f-59ddcf5ffbe9",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"tenant_id\": \"tnt_proptech_01\",\n    \"portal\": \"zumper\",\n    \"market\": \"san-francisco\",\n    \"active_listings\": 1420,\n    \"hours_since_sync\": 2,\n    \"error_rate_pct\": 0.4\n  },\n  {\n    \"tenant_id\": \"tnt_fund_07\",\n    \"portal\": \"idealista\",\n    \"market\": \"madrid\",\n    \"active_listings\": 0,\n    \"hours_since_sync\": 31,\n    \"error_rate_pct\": 12.5\n  },\n  {\n    \"tenant_id\": \"tnt_broker_12\",\n    \"portal\": \"immoscout24\",\n    \"market\": \"berlin\",\n    \"active_listings\": 890,\n    \"hours_since_sync\": 4,\n    \"error_rate_pct\": 6.2\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "d5f023e2-8bbb-5a7d-bba6-eba5f80b75ec",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic B2B2B property listing feed SLA monitor (MIT starter).\n// Full $119 Ops Pack (600-row CSV, Notion blueprint, ROI calculator):\n// https://benthepythondev.gumroad.com/l/pkgnox\nconst MAX_STALE_HOURS = 24;\nconst MAX_ERROR_PCT = 5.0;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const staleHours = Number(row.hours_since_sync || 0);\n  const listings = Number(row.active_listings || 0);\n  const errorPct = Number(row.error_rate_pct || 0);\n  const flags = [];\n\n  if (staleHours > MAX_STALE_HOURS) flags.push(\"stale_feed\");\n  if (listings === 0) flags.push(\"zero_listings_drop\");\n  if (errorPct >= MAX_ERROR_PCT) flags.push(\"elevated_error_rate\");\n\n  out.push({\n    json: {\n      tenant_id: String(row.tenant_id || \"\").trim(),\n      portal: String(row.portal || \"\").trim(),\n      market: String(row.market || \"\").trim(),\n      active_listings: listings,\n      hours_since_sync: staleHours,\n      error_rate_pct: errorPct,\n      sla_breach: flags.length > 0,\n      severity: flags.includes(\"zero_listings_drop\") || staleHours > 48 ? \"P1\" : flags.length > 0 ? \"P2\" : \"ok\",\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/pkgnox\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "ff1c64b0-d1ab-5d0f-94c4-2a93f33723ae",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "a82febdb-d44b-56c2-986c-f744ee38e531",
+                  "leftValue": "={{ $json.sla_breach }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "46f41a77-fee8-5e07-a9fd-3b1133b66c30",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "8d26f451-ba61-5fb2-87a4-fd769cf0d52e",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-listingrail-b2b2b-feed-monitor-starter",
+        "packName": "Listingrail B2B2B Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-listingrail-b2b2b-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/pkgnox",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "real-estate",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "Listingrail B2B2B Property Feed Health & SLA Monitor (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (Listingrail B2B2B Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/pkgnox"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Feed SLA Breach (Stale / Error / Zero Rows)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.sla_breach}}",
+                  "b": "true",
+                  "o": "boolean:equal"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[Listingrail B2B2B Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-listingrail-b2b2b-ops-n8n-workflow-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-listingrail-b2b2b-ops-n8n-workflow-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/pkgnox"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-listingrail-b2b2b-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/pkgnox",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "tenant_id": "tnt_proptech_01",
+        "portal": "zumper",
+        "market": "san-francisco",
+        "active_listings": 1420,
+        "hours_since_sync": 2,
+        "error_rate_pct": 0.4
+      },
+      {
+        "tenant_id": "tnt_fund_07",
+        "portal": "idealista",
+        "market": "madrid",
+        "active_listings": 0,
+        "hours_since_sync": 31,
+        "error_rate_pct": 12.5
+      },
+      {
+        "tenant_id": "tnt_broker_12",
+        "portal": "immoscout24",
+        "market": "berlin",
+        "active_listings": 890,
+        "hours_since_sync": 4,
+        "error_rate_pct": 6.2
+      }
+    ]
+  },
+  "saas-churn-renewal-ops": {
+    "n8n": {
+      "name": "SaaS Churn & Silent-Account Renewal Risk Triage (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 24
+                }
+              ]
+            }
+          },
+          "id": "be446ed4-310a-5a79-960c-109aab372a7b",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"account_id\": \"ACC-104\",\n    \"account_name\": \"Vanguard Logistics Group\",\n    \"arr_usd\": 48000,\n    \"days_to_renewal\": 38,\n    \"health_score\": 44,\n    \"login_drop_30d_pct\": 52,\n    \"open_p1_tickets\": 1\n  },\n  {\n    \"account_id\": \"ACC-209\",\n    \"account_name\": \"Brightleaf Analytics\",\n    \"arr_usd\": 18000,\n    \"days_to_renewal\": 29,\n    \"health_score\": 82,\n    \"login_drop_30d_pct\": 45,\n    \"open_p1_tickets\": 0\n  },\n  {\n    \"account_id\": \"ACC-315\",\n    \"account_name\": \"Northbridge Retail\",\n    \"arr_usd\": 36000,\n    \"days_to_renewal\": 120,\n    \"health_score\": 78,\n    \"login_drop_30d_pct\": 5,\n    \"open_p1_tickets\": 0\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "abbc9d86-c4a2-5e60-b250-7c27dbef553f",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic SaaS churn & silent-account renewal risk triage (MIT starter).\n// Full $119 Ops Pack (cohort CSV, CS playbook, n8n workflow):\n// https://benthepythondev.gumroad.com/l/pclgsc\nconst RENEWAL_WINDOW_DAYS = 60;\nconst MIN_HEALTH_SCORE = 60;\nconst MAX_LOGIN_DROP_PCT = 40;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const daysToRenewal = Number(row.days_to_renewal ?? 999);\n  const health = Number(row.health_score ?? 100);\n  const loginDropPct = Number(row.login_drop_30d_pct || 0);\n  const openP1 = Number(row.open_p1_tickets || 0);\n  const arrUsd = Number(row.arr_usd || 0);\n  const flags = [];\n\n  if (health < MIN_HEALTH_SCORE) flags.push(\"low_health_score\");\n  if (loginDropPct >= MAX_LOGIN_DROP_PCT) flags.push(\"silent_account_drop\");\n  if (openP1 > 0) flags.push(\"open_p1_ticket\");\n\n  const atRisk = daysToRenewal <= RENEWAL_WINDOW_DAYS && flags.length > 0;\n  out.push({\n    json: {\n      account_id: String(row.account_id || \"\").trim(),\n      account_name: String(row.account_name || \"\").trim(),\n      arr_usd: arrUsd,\n      days_to_renewal: daysToRenewal,\n      health_score: health,\n      login_drop_30d_pct: loginDropPct,\n      open_p1_tickets: openP1,\n      at_risk: atRisk,\n      risk_tier: atRisk && arrUsd >= 25000 ? \"executive_save\" : atRisk ? \"csm_outreach\" : \"healthy\",\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/pclgsc\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "a801a0e2-dc37-56bd-a1f8-4569d4ba8443",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "773fb808-1a96-5802-b788-cd55ea2bb497",
+                  "leftValue": "={{ $json.at_risk }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "88eb5e63-6a06-5474-8099-f1f27a0b9132",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "c15274ab-1213-5840-8290-6fdf8ceb831b",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-saas-churn-renewal-ops-starter",
+        "packName": "SaaS Churn & Renewal Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/pclgsc",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "saas",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "SaaS Churn & Silent-Account Renewal Risk Triage (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (SaaS Churn & Renewal Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/pclgsc"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "At-Risk Renewal (<= 60d)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.at_risk}}",
+                  "b": "true",
+                  "o": "boolean:equal"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[SaaS Churn & Renewal Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/pclgsc"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-saas-churn-renewal-ops-n8n-workflow-template/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/pclgsc",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "account_id": "ACC-104",
+        "account_name": "Vanguard Logistics Group",
+        "arr_usd": 48000,
+        "days_to_renewal": 38,
+        "health_score": 44,
+        "login_drop_30d_pct": 52,
+        "open_p1_tickets": 1
+      },
+      {
+        "account_id": "ACC-209",
+        "account_name": "Brightleaf Analytics",
+        "arr_usd": 18000,
+        "days_to_renewal": 29,
+        "health_score": 82,
+        "login_drop_30d_pct": 45,
+        "open_p1_tickets": 0
+      },
+      {
+        "account_id": "ACC-315",
+        "account_name": "Northbridge Retail",
+        "arr_usd": 36000,
+        "days_to_renewal": 120,
+        "health_score": 78,
+        "login_drop_30d_pct": 5,
+        "open_p1_tickets": 0
+      }
+    ]
+  },
+  "saas-seat-utilization-risk": {
+    "n8n": {
+      "name": "SaaS Seat Utilization & License Contraction Monitor (Starter)",
+      "nodes": [
+        {
+          "parameters": {
+            "rule": {
+              "interval": [
+                {
+                  "field": "hours",
+                  "hoursInterval": 24
+                }
+              ]
+            }
+          },
+          "id": "b195915e-7cf4-5143-b354-71f32aad242b",
+          "name": "Schedule Trigger",
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "typeVersion": 1.2,
+          "position": [
+            220,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Sample payload loader for offline testing. Swap with HTTP Request, CSV, or Webhook node.\nconst rows = [\n  {\n    \"account_id\": \"ENT-501\",\n    \"account_name\": \"Helios Manufacturing\",\n    \"purchased_seats\": 100,\n    \"active_seats_30d\": 38,\n    \"days_to_renewal\": 45\n  },\n  {\n    \"account_id\": \"ENT-502\",\n    \"account_name\": \"Kestrel FinTech\",\n    \"purchased_seats\": 50,\n    \"active_seats_30d\": 48,\n    \"days_to_renewal\": 60\n  },\n  {\n    \"account_id\": \"ENT-503\",\n    \"account_name\": \"Summit Media\",\n    \"purchased_seats\": 80,\n    \"active_seats_30d\": 62,\n    \"days_to_renewal\": 50\n  }\n];\nreturn rows.map((row) => ({ json: row }));\n"
+          },
+          "id": "a1778a3d-ae79-5cf3-88a9-bed4a5010380",
+          "name": "Load Sample Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            440,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "mode": "runOnceForAllItems",
+            "jsCode": "// Deterministic SaaS seat utilization & license risk monitor (MIT starter).\n// Full $119 Ops Pack (utilization CSV, renewal risk workflow, CS blueprint):\n// https://benthepythondev.gumroad.com/l/xuvrkj\nconst CONTRACTION_PCT = 55.0;\nconst EXPANSION_PCT = 92.0;\nconst WINDOW_DAYS = 90;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const purchased = Number(row.purchased_seats || 0);\n  const active = Number(row.active_seats_30d || 0);\n  const utilizationPct = purchased > 0 ? Number(((active / purchased) * 100).toFixed(2)) : 0;\n  const daysToRenewal = Number(row.days_to_renewal ?? 999);\n  const flags = [];\n\n  if (utilizationPct < CONTRACTION_PCT) flags.push(\"contraction_risk\");\n  if (utilizationPct >= EXPANSION_PCT) flags.push(\"expansion_upsell\");\n\n  const actionRequired = daysToRenewal <= WINDOW_DAYS && flags.length > 0;\n  out.push({\n    json: {\n      account_id: String(row.account_id || \"\").trim(),\n      account_name: String(row.account_name || \"\").trim(),\n      purchased_seats: purchased,\n      active_seats_30d: active,\n      utilization_pct: utilizationPct,\n      days_to_renewal: daysToRenewal,\n      action_required: actionRequired,\n      motion: flags.includes(\"contraction_risk\") ? \"adoption_rescue\" : flags.includes(\"expansion_upsell\") ? \"seat_expansion\" : \"hold\",\n      flags,\n      pack_url: \"https://benthepythondev.gumroad.com/l/xuvrkj\",\n    },\n  });\n}\n\nreturn out;\n"
+          },
+          "id": "ab4f4d14-6bf4-5147-9de9-2347608487c3",
+          "name": "Triage & Flag Rows",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            680,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "strict"
+              },
+              "conditions": [
+                {
+                  "id": "80a04553-1e4c-5552-a08a-73cd6312a4cd",
+                  "leftValue": "={{ $json.action_required }}",
+                  "rightValue": true,
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  }
+                }
+              ],
+              "combinator": "and"
+            }
+          },
+          "id": "fa16f869-dc66-5b59-84b0-1a7043fded70",
+          "name": "Keep Flagged Rows",
+          "type": "n8n-nodes-base.filter",
+          "typeVersion": 2,
+          "position": [
+            920,
+            300
+          ]
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "timeout": 15000
+            }
+          },
+          "id": "07f42160-ec96-513f-ad91-4b4331f5cbc0",
+          "name": "Send Alert Webhook",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            1160,
+            300
+          ]
+        }
+      ],
+      "connections": {
+        "Schedule Trigger": {
+          "main": [
+            [
+              {
+                "node": "Load Sample Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Sample Rows": {
+          "main": [
+            [
+              {
+                "node": "Triage & Flag Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Triage & Flag Rows": {
+          "main": [
+            [
+              {
+                "node": "Keep Flagged Rows",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Keep Flagged Rows": {
+          "main": [
+            [
+              {
+                "node": "Send Alert Webhook",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "active": false,
+      "settings": {
+        "executionOrder": "v1"
+      },
+      "meta": {
+        "templateId": "ops-pack-saas-seat-utilization-risk-starter",
+        "packName": "SaaS Seat Utilization & Renewal Risk Ops Pack",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/xuvrkj",
+        "license": "MIT"
+      },
+      "tags": [
+        "ops-pack",
+        "saas",
+        "starter-template"
+      ]
+    },
+    "make": {
+      "name": "SaaS Seat Utilization & License Contraction Monitor (Starter) (Make.com Blueprint)",
+      "flow": [
+        {
+          "id": 1,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "mapper": {
+            "url": "https://example.com/your-ops-snapshot.json",
+            "method": "get",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "qs": [],
+            "parseResponse": true,
+            "timeout": 60,
+            "followRedirect": true,
+            "gzip": true,
+            "rejectUnauthorized": true
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Fetch Snapshot Feed"
+            },
+            "notes": "Replace with your CSV/JSON source or webhook. Full paid Ops Pack (SaaS Seat Utilization & Renewal Risk Ops Pack, $119 one-time): https://benthepythondev.gumroad.com/l/xuvrkj"
+          }
+        },
+        {
+          "id": 2,
+          "module": "builtin:BasicFeeder",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "array": "{{1.data}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Iterate Rows"
+            },
+            "notes": "Splits the incoming array into individual rows for deterministic filtering."
+          }
+        },
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true,
+            "useNewZLibDeCompress": true
+          },
+          "filter": {
+            "name": "Seat Contraction (< 55%) or Expansion (>= 92%)",
+            "conditions": [
+              [
+                {
+                  "a": "{{2.action_required}}",
+                  "b": "true",
+                  "o": "boolean:equal"
+                }
+              ]
+            ]
+          },
+          "mapper": {
+            "url": "https://hooks.slack.com/services/REPLACE/ME/WEBHOOK",
+            "method": "post",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\"text\": \"[SaaS Seat Utilization & Renewal Risk Ops Pack] Flagged row detected \\u2014 review in Sheets or upgrade to full pack: https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/\", \"row\": \"{{2}}\"}",
+            "parseResponse": false,
+            "timeout": 30
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 0,
+              "name": "Send Slack Alert"
+            },
+            "notes": "Buyer guide: https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/ | Direct Gumroad checkout: https://benthepythondev.gumroad.com/l/xuvrkj"
+          }
+        }
+      ],
+      "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "maxErrors": 3,
+          "autoCommit": true,
+          "autoCommitTriggerLast": true,
+          "sequential": false
+        },
+        "designer": {
+          "orphans": []
+        },
+        "zone": "us1.make.com",
+        "packGuideUrl": "https://benthepythondev00.github.io/packs/best-saas-seat-utilization-renewal-risk-ops-n8n-workflow-templat/",
+        "packCheckoutUrl": "https://benthepythondev.gumroad.com/l/xuvrkj",
+        "license": "MIT"
+      }
+    },
+    "sample_rows": [
+      {
+        "account_id": "ENT-501",
+        "account_name": "Helios Manufacturing",
+        "purchased_seats": 100,
+        "active_seats_30d": 38,
+        "days_to_renewal": 45
+      },
+      {
+        "account_id": "ENT-502",
+        "account_name": "Kestrel FinTech",
+        "purchased_seats": 50,
+        "active_seats_30d": 48,
+        "days_to_renewal": 60
+      },
+      {
+        "account_id": "ENT-503",
+        "account_name": "Summit Media",
+        "purchased_seats": 80,
+        "active_seats_30d": 62,
+        "days_to_renewal": 50
+      }
+    ]
+  }
+}
